@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Muletilla Sans</title>
+<style>
+@font-face { font-family: "Muletilla Sans"; src: url("MuletillaSans.woff2") format("woff2"); }
+:root { color-scheme: light dark; }
+body { font: 17px/1.5 "Muletilla Sans", sans-serif; max-width: 46rem; margin: 0 auto; padding: 2rem 1rem; }
+h1 { font-size: 1.6rem; margin: 0 0 .25rem; }
+textarea { box-sizing: border-box; width: 100%; min-height: 20rem; padding: 1rem; font: inherit; font-size: 1.15rem; line-height: 1.7; font-feature-settings: "calt" 1; letter-spacing: normal; border: 1px solid #8888; border-radius: 6px; resize: vertical; }
+li span { opacity: .65; }
+.nota { font-size: .9rem; opacity: .75; }
+</style>
+<h1>Muletilla Sans</h1>
+<p>Escribe o pega un texto. La fuente subraya las frases hechas.</p>
+<textarea id="t" spellcheck="false" aria-label="Texto para revisar">En un mundo donde todo cambia, cabe destacar que la lectura juega un papel fundamental. No se trata solo de leer: es mucho más que un simple hábito.
+
+Ayer llovió y se nos mojaron los libros. Mi tía los secó con el ventilador.</textarea>
+<p id="n" aria-live="polite"></p>
+<ul id="l"></ul>
+<p class="nota">El texto no sale del navegador. Un subrayado señala una frase gastada; no prueba quién la escribió. Si una frase se parte entre dos renglones puede perder el subrayado, pero sigue en la lista.</p>
+<script>
+const FRASES = /*FRASES*/{};
+const plana = s => s.toLowerCase().replace(/\s+/g, " ").replace(/[áéíóúü]/g, c => "aeiouu"["áéíóúü".indexOf(c)]);
+const cat = new Map(Object.entries(FRASES).map(([f, c]) => [plana(f), c]));
+const letra = c => c === " " ? "\\s+" : "áéíóúü".includes(c) ? `[${c}${plana(c)}]` : c.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const re = new RegExp("(?<![\\p{L}\\p{N}])(?:" + Object.keys(FRASES).sort((a, b) => b.length - a.length).map(f => [...f].map(letra).join("")).join("|") + ")(?![\\p{L}\\p{N}])", "giu");
+function revisar() {
+  const cuenta = new Map();
+  let n = 0;
+  for (const [m] of t.value.matchAll(re)) { const k = m.toLowerCase().replace(/\s+/g, " "); cuenta.set(k, (cuenta.get(k) || 0) + 1); n++; }
+  document.getElementById("n").textContent = n === 1 ? "1 muletilla" : `${n} muletillas`;
+  l.replaceChildren(...[...cuenta].map(([f, v]) => {
+    const li = document.createElement("li"), s = document.createElement("span");
+    li.textContent = f + (v > 1 ? ` ×${v} ` : " "); s.textContent = cat.get(plana(f)) || ""; li.append(s); return li;
+  }));
+}
+const t = document.getElementById("t"), l = document.getElementById("l");
+t.addEventListener("input", revisar); revisar();
+</script>
+</html>
